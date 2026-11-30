@@ -331,3 +331,7 @@ mods: 4 models from their files (4 new), 0 given back, 1 left out
   web): their files, their sounds' samples, their bitmaps' tags and their
   models' geometry.
 - A Custom Edition map takes mods as an Xbox map does.
+- An MCC map (`mcc_maps`) takes only the mods' sounds: its bitmaps, models
+  and text are drawn through its own caches and menus, and stay the map's.
+  A mod's `maps` names an MCC map by its level name, in single quotes so
+  TOML keeps the backslashes: `maps = ['mcc_maps\2915693904\b40']`.

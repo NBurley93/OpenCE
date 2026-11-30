@@ -1274,7 +1274,8 @@ long scenario_tags_load(
 				scenario_tags_unload();
 				return NONE;
 			}
-			/* port: clear prior mods; MCC resources remain authored. */
+			/* port: the mods' sounds played over the map's; its other
+			resources remain authored (port/linux/game/mods.c) */
 			mods_tags_loaded(scenario_name);
 			result = cache_file_globals.tag_header->scenario_tag_index;
 		}

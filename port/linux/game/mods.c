@@ -57,6 +57,8 @@ static struct
 {
 	boolean map_loaded;
 	boolean enabled;
+	/* the map is an MCC map: only sounds are played over its tags */
+	boolean mcc;
 	char map_name[64];
 	unsigned long kept_bytes;
 	/* how many times the mods had been found when they last were here
@@ -76,15 +78,26 @@ static struct
 
 static void mods_let_go(boolean give_back);
 
-/* every group's tags played from the mods' files, or (remove_all) none */
+/* every group's tags played from the mods' files, or (remove_all) none.
+An MCC map's bitmaps and models are drawn through a texture cache and
+geometry of its own (mcc_texture_cache.c, mcc_geometry.c), and its text
+through its own menus (mcc_pause.c), so of its tags only its sounds, which
+it converts to the stock sound tags the sound cache plays
+(mcc_audio.c), are played from the mods. */
 static void mods_update(
 	boolean remove_all,
 	boolean at_load)
 {
-	mods_globals.string_count = mod_strings_update(remove_all, at_load);
-	mods_globals.bitmap_count = mod_bitmaps_update(remove_all, at_load);
+	if (!mods_globals.mcc)
+	{
+		mods_globals.string_count = mod_strings_update(remove_all, at_load);
+		mods_globals.bitmap_count = mod_bitmaps_update(remove_all, at_load);
+	}
 	mods_globals.sound_count = mod_sounds_update(remove_all, at_load);
-	mods_globals.model_count = mod_models_update(remove_all, at_load);
+	if (!mods_globals.mcc)
+	{
+		mods_globals.model_count = mod_models_update(remove_all, at_load);
+	}
 
 	return;
 }
@@ -244,12 +257,9 @@ void mods_tags_loaded(
 	goes, and nothing of it is written over the new map's tags) */
 	if (mods_globals.map_loaded)
 		mods_let_go(FALSE);
-	/* MCC owns its converted tags. Leave mods inactive, including console
-	and menu reapplication, until an Xbox or Custom Edition map loads. */
-	if (mcc_level_name(map_name))
-		return;
 	mods_globals.map_loaded = TRUE;
 	mods_globals.enabled = TRUE;
+	mods_globals.mcc = map_name && mcc_level_name(map_name);
 	csstrncpy(mods_globals.map_name, map_name ? map_name : "", sizeof(mods_globals.map_name) - 1);
 	mods_globals.map_name[sizeof(mods_globals.map_name) - 1] = 0;
 	/* (found again, unless the menus of this map just found them: the
@@ -276,6 +286,7 @@ static void mods_let_go(
 	mod_strings_tags_unloaded();
 	mods_globals.map_loaded = FALSE;
 	mods_globals.enabled = FALSE;
+	mods_globals.mcc = FALSE;
 	mods_globals.map_name[0] = 0;
 	mods_globals.kept_bytes = 0;
 	mods_globals.string_count = 0;
@@ -394,6 +405,10 @@ void mods_list(
 			console_printf(FALSE, "mods: on %s, %ld string lists, %ld bitmaps, %ld sounds and %ld models are theirs (%lu KB kept)",
 				mods_globals.map_name, mods_globals.string_count, mods_globals.bitmap_count, mods_globals.sound_count,
 				mods_globals.model_count, mods_globals.kept_bytes / 1024);
+			if (mods_globals.mcc)
+			{
+				console_printf(FALSE, "mods: an MCC map plays only the mods' sounds");
+			}
 		}
 		else
 		{
